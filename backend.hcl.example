@@ -1,0 +1,5 @@
+# Copy to backend.hcl after `bootstrap` ran. Shared by all stacks (key is set per stack by the Makefile).
+bucket       = "<STATE_BUCKET_FROM_BOOTSTRAP_OUTPUT>"
+region       = "us-east-1"
+# no "encrypt": the backend would force SSE-S3 (AES256) and override the bucket default SSE-KMS
+use_lockfile = true # S3-native locking (Terraform >= 1.10), no DynamoDB table

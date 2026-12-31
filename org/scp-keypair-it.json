@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ITOnlyItsOwnKeyPair",
+      "Effect": "Deny",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:*:*:key-pair/*",
+      "Condition": {
+        "StringNotEquals": {
+          "ec2:KeyPairName": ["lovely-it"]
+        }
+      }
+    }
+  ]
+}

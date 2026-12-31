@@ -1,0 +1,53 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OnlyNetworkPipelineLaunchesFirewallAmi",
+      "Effect": "Deny",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:*::image/ami-07c1dda5694547088",
+        "arn:aws:ec2:*::image/ami-05940608a0e1703f9"
+      ],
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::*:role/lovely-network-tf",
+            "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_BreakGlassAdmin_*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "OnlyNetworkPipelineChangesCoreNetwork",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:CreateTransitGateway*",
+        "ec2:ModifyTransitGateway*",
+        "ec2:DeleteTransitGateway*",
+        "ec2:AcceptTransitGateway*",
+        "ec2:RejectTransitGateway*",
+        "ec2:AssociateTransitGatewayRouteTable",
+        "ec2:DisassociateTransitGatewayRouteTable",
+        "ec2:EnableTransitGatewayRouteTablePropagation",
+        "ec2:DisableTransitGatewayRouteTablePropagation",
+        "ec2:CreateCustomerGateway",
+        "ec2:DeleteCustomerGateway",
+        "ec2:CreateVpnConnection*",
+        "ec2:ModifyVpnConnection*",
+        "ec2:DeleteVpnConnection*",
+        "ec2:ModifyVpnTunnel*",
+        "ec2:ReplaceVpnTunnel"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::*:role/lovely-network-tf",
+            "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_BreakGlassAdmin_*"
+          ]
+        }
+      }
+    }
+  ]
+}

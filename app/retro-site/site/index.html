@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16-BIT PLAYGROUND</title>
+  <meta name="description" content="Retro games in the browser: NES, SNES, Game Boy, GBA, DS, N64, PS1, PSP">
+  <meta name="theme-color" content="#140c2e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' rx='3' fill='%23140c2e'/><path fill='%23ffcc33' d='M2 4h12v1H2zM1 5h14v5H1zM1 10h5v2H1zM10 10h5v2h-5z'/><path fill='%23140c2e' d='M3 7h3v1H3zM4 6h1v3H4zM7 8h2v1H7z'/><path fill='%23ff4d6d' d='M13 6h1v1h-1z'/><path fill='%234cc9f0' d='M11 8h1v1h-1z'/></svg>">
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="logo" dir="ltr">
+      <svg class="logo-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#ffcc33" d="M2 4h12v1H2zM1 5h14v5H1zM1 10h5v2H1zM10 10h5v2h-5z"/>
+        <path fill="#140c2e" d="M3 7h3v1H3zM4 6h1v3H4zM7 8h2v1H7z"/>
+        <path fill="#ff4d6d" d="M13 6h1v1h-1z"/>
+        <path fill="#4cc9f0" d="M11 8h1v1h-1z"/>
+      </svg>
+      <span class="logo-text">16-BIT<span>PLAYGROUND</span></span>
+    </div>
+    <nav>
+      <a href="#leaderboard" data-i18n="navBoard">טבלת שיאים</a>
+      <a href="#controls" data-i18n="navControls">שליטה</a>
+      <button id="lang-toggle" class="lang-toggle" type="button">EN</button>
+    </nav>
+  </header>
+
+  <div id="offline-banner" class="offline-banner" role="status" hidden>
+    <span class="offline-icon" aria-hidden="true">!</span>
+    <span data-i18n="offline">מצב גיבוי: אפשר לשחק, אבל שמירות בענן וטבלת השיאים לא זמינות כרגע.</span>
+  </div>
+
+  <main>
+    <section class="hero">
+      <h1><span data-i18n="heroA">שחקו בקלאסיקות של פעם</span> <em data-i18n="heroB">ישר מהדפדפן</em></h1>
+      <p class="lead" data-i18n="lead">בלי התקנה. המשחק רץ אצלכם במחשב, והשמירות נשמרות בענן.</p>
+      <ul id="systems" class="systems" dir="ltr"></ul>
+    </section>
+
+    <section id="player-card" class="player-card" hidden>
+      <span class="p1" aria-hidden="true">1P</span>
+      <form id="register-form" class="register" hidden>
+        <div class="register-text">
+          <label for="nickname" data-i18n="pickNick">בחרו כינוי לשחקן:</label>
+          <span class="fine" data-i18n="joinWhy">כדי לשמור משחקים בענן ולהופיע בטבלת השיאים.</span>
+        </div>
+        <input id="nickname" maxlength="20" minlength="2" required autocomplete="nickname">
+        <button class="btn btn-primary" type="submit" data-i18n="join">הצטרפות</button>
+      </form>
+      <div id="player-info" class="player-info" hidden>
+        <span class="avatar" aria-hidden="true">👾</span>
+        <span class="hello"><span data-i18n="hello">שלום,</span> <strong id="player-name"></strong></span>
+        <span class="cloud-chip" data-i18n="cloudOn">שמירה בענן פעילה</span>
+      </div>
+    </section>
+
+    <section class="console-wrap">
+      <div class="screen-frame">
+        <div id="drop-zone" class="drop-zone">
+          <div class="cartridge" aria-hidden="true" dir="ltr"><span class="cart-label"><span>16-BIT</span></span></div>
+          <div class="slot" aria-hidden="true"></div>
+          <h2 data-i18n="insert">הכניסו מחסנית</h2>
+          <p class="drop-hint"><span data-i18n="dragHint">גררו לכאן קובץ משחק</span> <span data-i18n="or">או</span></p>
+          <label class="btn btn-primary file-btn">
+            <span data-i18n="choose">בחרו קובץ</span>
+            <input id="rom-input" type="file" class="visually-hidden">
+          </label>
+          <div class="system-pick">
+            <label for="system-select" data-i18n="system">מערכת:</label>
+            <select id="system-select" dir="ltr">
+              <option value="auto">זיהוי אוטומטי לפי הקובץ</option>
+            </select>
+          </div>
+          <p class="fine" data-i18n="romLocal">קובץ המשחק נטען רק בדפדפן שלכם ולא עולה לשרת.</p>
+          <p id="drop-error" class="err" hidden></p>
+        </div>
+
+        <div id="resume-choice" class="drop-zone resume" hidden>
+          <span class="cloud-icon" aria-hidden="true"></span>
+          <h2 data-i18n="foundSave">נמצאה שמירה בענן</h2>
+          <p id="resume-when" class="fine"></p>
+          <div class="row">
+            <button id="resume-yes" class="btn btn-primary" type="button" data-i18n="resume">המשך מהשמירה</button>
+            <button id="resume-no" class="btn btn-ghost" type="button" data-i18n="fresh">התחלה מחדש</button>
+          </div>
+        </div>
+
+        <div id="player-shell" class="player-shell" hidden dir="ltr">
+          <div id="game"></div>
+        </div>
+      </div>
+
+      <div class="console-bar">
+        <span id="now-playing" class="now-playing" data-i18n="waiting">ממתין למחסנית…</span>
+        <span class="brand" aria-hidden="true" dir="ltr">16-BIT PLAYGROUND</span>
+        <button id="eject" class="btn btn-ghost btn-sm" hidden type="button" data-i18n="eject">⏏ החלפת משחק</button>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="panel board">
+      <div class="panel-head">
+        <span class="eyebrow" aria-hidden="true">HI-SCORES</span>
+        <h2 data-i18n="boardTitle">טבלת שיאים</h2>
+      </div>
+      <p id="board-empty" class="fine" hidden data-i18n="boardEmpty">עוד אין נתונים. תהיו הראשונים!</p>
+      <div class="board-grid">
+        <div>
+          <h3 data-i18n="topPlayers">השחקנים הכי פעילים</h3>
+          <ol id="top-players" class="rank"></ol>
+        </div>
+        <div>
+          <h3 data-i18n="topGames">המשחקים הכי פופולריים</h3>
+          <ol id="top-games" class="rank"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="controls" class="panel controls">
+      <div class="panel-head">
+        <span class="eyebrow" aria-hidden="true">CONTROLS</span>
+        <h2 data-i18n="controlsTitle">שליטה (ברירת מחדל)</h2>
+      </div>
+      <!-- EmulatorJS default keys (defaultControllers in emulator.min.js, 4.2.3 and 4.3) -->
+      <div class="pad" dir="ltr">
+        <div class="pad-group">
+          <div class="arrows">
+            <kbd class="arrow up"><span class="visually-hidden">Up</span></kbd>
+            <kbd class="arrow left"><span class="visually-hidden">Left</span></kbd>
+            <kbd class="arrow down"><span class="visually-hidden">Down</span></kbd>
+            <kbd class="arrow right"><span class="visually-hidden">Right</span></kbd>
+          </div>
+          <span class="pad-label" data-i18n="move">תנועה (D-Pad)</span>
+        </div>
+        <div class="pad-group">
+          <ul class="maps maps-2">
+            <li><kbd>Z</kbd><span class="to"></span><b class="pb pb-a">A</b></li>
+            <li><kbd>X</kbd><span class="to"></span><b class="pb pb-b">B</b></li>
+            <li><kbd>A</kbd><span class="to"></span><b class="pb pb-x">X</b></li>
+            <li><kbd>S</kbd><span class="to"></span><b class="pb pb-y">Y</b></li>
+          </ul>
+          <span class="pad-label" data-i18n="action">כפתורי פעולה</span>
+        </div>
+        <div class="pad-group">
+          <ul class="maps">
+            <li><kbd>Q</kbd><span class="to"></span><b class="pb pb-wide">L</b></li>
+            <li><kbd>E</kbd><span class="to"></span><b class="pb pb-wide">R</b></li>
+          </ul>
+          <span class="pad-label" data-i18n="shoulders">כתפיים</span>
+        </div>
+        <div class="pad-group">
+          <ul class="maps">
+            <li><kbd>Enter</kbd><span class="to"></span><b class="pb pb-wide">Start</b></li>
+            <li><kbd>V</kbd><span class="to"></span><b class="pb pb-wide">Select</b></li>
+          </ul>
+          <span class="pad-label" data-i18n="menu">תפריט</span>
+        </div>
+      </div>
+      <p class="fine" data-i18n="controlsHint">שמירה בענן: כפתור Save State בתפריט האמולטור. מקשים ושלט אפשר להגדיר דרך ⚙.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="footer">
+    <p data-i18n="legal">האתר לא מספק קבצי משחקים. השתמשו רק בקבצים שיש לכם זכות חוקית להשתמש בהם.</p>
+    <p dir="ltr">Powered by <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> (GPL-3.0)</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

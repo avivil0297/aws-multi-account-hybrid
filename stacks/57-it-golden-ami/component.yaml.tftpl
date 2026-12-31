@@ -1,0 +1,71 @@
+name: lovely-baseline
+description: Lovely golden image baseline - company logo, OS updates, SSH hardening (CISO 4, 11)
+schemaVersion: 1.0
+
+phases:
+  - name: build
+    steps:
+      - name: UpdateOS
+        action: UpdateOS
+
+      - name: LovelyLogo
+        action: ExecuteBash
+        inputs:
+          commands:
+            - set -euo pipefail
+            - install -d -m 0755 /usr/share/lovely /etc/motd.d
+            # logo as an image (assets/lovely-logo.svg) and as text (assets/motd.txt), gzip+base64
+            - echo '${logo_svg_gz}' | base64 -d | gunzip > /usr/share/lovely/lovely-logo.svg
+            - echo '${motd_gz}' | base64 -d | gunzip > /etc/motd.d/10-lovely
+            # hide the stock Amazon Linux banner (/usr/lib/motd.d/30-banner): an /etc entry with
+            # the same name overrides it, /dev/null = empty
+            - ln -sf /dev/null /etc/motd.d/30-banner
+            - chmod 0644 /usr/share/lovely/lovely-logo.svg /etc/motd.d/10-lovely
+            - printf 'Lovely - authorized use only. All activity is logged.\n' > /etc/issue.net
+            - printf 'LOVELY_GOLDEN_IMAGE=al2023\nLOVELY_BUILD_DATE=%s\nLOVELY_OWNER=IT\n' "$(date -u +%F)" > /etc/lovely-release
+
+      - name: SshHardening
+        action: ExecuteBash
+        inputs:
+          commands:
+            - set -euo pipefail
+            - |
+              cat > /etc/ssh/sshd_config.d/10-lovely.conf <<'EOF'
+              # Lovely baseline (CISO 4): keys only, no root, short auth window, pre-login banner
+              PermitRootLogin no
+              PasswordAuthentication no
+              KbdInteractiveAuthentication no
+              MaxAuthTries 3
+              LoginGraceTime 30
+              X11Forwarding no
+              AllowAgentForwarding no
+              Banner /etc/issue.net
+              EOF
+            - chmod 0600 /etc/ssh/sshd_config.d/10-lovely.conf
+            - sshd -t
+
+  - name: validate
+    steps:
+      - name: CheckBaseline
+        action: ExecuteBash
+        inputs:
+          commands:
+            - set -euo pipefail
+            - grep -q '<title>Lovely' /usr/share/lovely/lovely-logo.svg
+            - grep -q 'PRESS START' /etc/motd.d/10-lovely
+            - sshd -T | grep -qx 'permitrootlogin no'
+            - sshd -T | grep -qx 'passwordauthentication no'
+
+  # Runs on a NEW instance launched from the finished AMI (image tests): proves the AMI itself.
+  - name: test
+    steps:
+      - name: CheckAmi
+        action: ExecuteBash
+        inputs:
+          commands:
+            - set -euo pipefail
+            - test -s /usr/share/lovely/lovely-logo.svg
+            - test -s /etc/motd.d/10-lovely
+            - grep -q 'LOVELY_OWNER=IT' /etc/lovely-release
+            - sshd -t
+            - systemctl is-active sshd

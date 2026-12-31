@@ -1,0 +1,71 @@
+# Local copy of the cloud stack, for testing app changes BEFORE they go to AWS.
+#   browser -> web (nginx, the SAME deploy/nginx.conf, port/upstream swapped by up.sh)
+#           -> api (the SAME api/ code, npm ci from the lockfile)
+#           -> mysql (TLS required, server cert from a local CA: the app verifies it like Aurora)
+#   secrets = tiny Secrets Manager stand-in (GetSecretValue only), so db.js runs unchanged.
+# Start: ./up.sh   Stop: ./down.sh   Rotate the DB password (R&D 10 drill): ./rotate.sh
+name: retro-local
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run ./up.sh}
+      MYSQL_DATABASE: retro
+      MYSQL_USER: retro
+      MYSQL_PASSWORD: ${DB_PASSWORD:?run ./up.sh}
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro            # only what mysqld needs, never the CA key
+      - ./certs/mysql.crt:/certs/mysql.crt:ro
+      - ./certs/mysql.key:/certs/mysql.key:ro
+      - ./mysql-tls.cnf:/etc/mysql/conf.d/tls.cnf:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysqladmin ping -uroot --silent"]
+      interval: 5s
+      retries: 30
+
+  secrets:
+    image: node:22-alpine
+    user: "node"
+    command: ["node", "/mock/secrets-mock.js"]
+    volumes:
+      - ./secrets-mock.js:/mock/secrets-mock.js:ro
+      - ./.secrets:/secrets:ro
+
+  api:
+    build:
+      context: ../api
+      dockerfile: ../local/api.Dockerfile
+    environment:
+      AWS_REGION: us-east-1
+      DB_SECRET_ID: local/retro-db
+      SECRETS_ENDPOINT: http://secrets:4566/
+      AWS_ACCESS_KEY_ID: local-not-a-real-key      # the mock does not check signatures
+      AWS_SECRET_ACCESS_KEY: local-not-a-real-key
+      DB_WRITER_HOST: mysql
+      DB_READER_HOST: mysql                        # no replica locally: reads hit the same server
+      DB_NAME: retro
+      RDS_CA_BUNDLE: /certs/ca.crt
+      SAVE_DIR: /data/saves
+      BIND_HOST: 0.0.0.0
+      PORT: "3000"
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - saves:/data
+    depends_on:
+      mysql: { condition: service_healthy }
+      secrets: { condition: service_started }
+
+  web:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:8080:8080"                      # this machine only
+    volumes:
+      - ./.generated/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../site:/var/www/retro:ro                  # edit site/ and just reload the browser
+    depends_on: [api]
+
+volumes:
+  mysql-data:
+  saves:

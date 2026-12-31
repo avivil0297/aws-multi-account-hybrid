@@ -1,0 +1,6 @@
+# Like Aurora with TLS enforced: plain-text connections are refused.
+[mysqld]
+require_secure_transport = ON
+ssl_ca   = /certs/ca.crt
+ssl_cert = /certs/mysql.crt
+ssl_key  = /certs/mysql.key

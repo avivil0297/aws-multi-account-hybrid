@@ -1,0 +1,3 @@
+pan_ami_id         = "<PAN_AMI_ID>"
+pan_ssh_public_key = "<SSH_RSA_PUBLIC_KEY>"
+test_ami_id        = "<AL2023_AMI_ID_EUC1>"

@@ -1,0 +1,27 @@
+# Terraform: state and variables can hold secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfvars
+!*.tfvars.example
+backend.hcl
+crash.log
+*.pre-migration
+
+# Keys and local environments
+*.pem
+*.key
+.env
+.venv/
+__pycache__/
+
+# Written by scripts/pan_day0.py
+docs/pan-serials.md
+
+# Vendored emulator binaries (see the README in that folder)
+app/retro-site/site/vendor/**/*.data
+app/retro-site/site/vendor/**/*.zip
+app/retro-site/site/vendor/**/*.js
+app/retro-site/site/vendor/**/*.css
+app/retro-site/site/vendor/**/*.json

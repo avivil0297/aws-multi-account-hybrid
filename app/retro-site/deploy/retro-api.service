@@ -1,0 +1,28 @@
+[Unit]
+Description=16-BIT PLAYGROUND API (Node.js)
+After=network-online.target remote-fs.target
+Wants=network-online.target
+RequiresMountsFor=/mnt/efs/retro
+
+[Service]
+Type=simple
+User=retro
+Group=retro
+EnvironmentFile=/etc/retro/retro.env
+WorkingDirectory=/opt/retro/app
+ExecStart=/usr/local/bin/retro-node server.js
+Restart=always
+RestartSec=3
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/mnt/efs/retro
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

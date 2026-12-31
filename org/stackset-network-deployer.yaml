@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Lovely: Terraform deployer role for the network team in a member account (IT, DevOps).
+  Deployed by a service-managed StackSet from the management account to the IT and DevOps OUs.
+  Trusts ONLY the R&D pipeline role, so one CLI profile (lovely-net) reaches every account:
+  NetworkAdmin (R&D) -> lovely-network-tf (R&D) -> lovely-network-tf (this account).
+
+Resources:
+  NetworkDeployerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: lovely-network-tf
+      Description: Terraform deployer for the Lovely network (assumed from the R&D pipeline role)
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: FromRnDNetworkPipeline
+            Effect: Allow
+            Principal:
+              AWS: arn:aws:iam::333333333333:role/lovely-network-tf
+            Action:
+              - sts:AssumeRole
+              - sts:SetSourceIdentity
+      # Phase 1: same as in R&D (no IAM). Phase 2: least privilege from CloudTrail.
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/PowerUserAccess
+      Tags:
+        - Key: Project
+          Value: Lovely
+        - Key: ManagedBy
+          Value: CloudFormation-StackSet
+
+Outputs:
+  RoleArn:
+    Value:
+      Fn::GetAtt: [NetworkDeployerRole, Arn]
