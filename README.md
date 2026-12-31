@@ -1,4 +1,4 @@
-# AWS hybrid landing zone
+# AWS multi-account hybrid architecture
 
 A multi-account, multi-region AWS environment connected to a simulated on-premises site, built with Terraform.
 The network, firewall configuration, application, storage and disaster recovery site are code: 13 stacks and 2 bootstrap modules.
